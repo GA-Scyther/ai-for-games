@@ -30,6 +30,7 @@ void AAgentAIController::OnPossess(APawn* InPawn)
 	GetWorldTimerManager().SetTimer(PatrolTimer, this, &AAgentAIController::MoveToNextPoint, 0.5f,
 		false);
 }
+
 void AAgentAIController::MoveToNextPoint()
 {
 	AActor* Target = Route ? Route->PatrolPoints[CurrentIndex].Get() : nullptr;
@@ -46,6 +47,38 @@ void AAgentAIController::MoveToNextPoint()
 			Red);
 	}
 }
+
+void AAgentAIController::IncrementIndex()
+{
+	if (Route->PingPong)
+	{
+		if (!Reverse && CurrentIndex + 1 >= Route->PatrolPoints.Num())
+		{
+			Reverse = true;
+			CurrentIndex--;
+		}
+		else if (Reverse && CurrentIndex - 1 < 0)
+		{
+			Reverse = false;
+			CurrentIndex++;
+		}
+		else if (!Reverse)
+		{
+			CurrentIndex++;
+		}
+		else if (Reverse)
+		{
+			CurrentIndex--;
+		}
+	}
+	else
+	{
+		// Default
+		// Next point; % wraps back to 0 at the end so the route loops.
+		CurrentIndex = (CurrentIndex + 1) % Route->PatrolPoints.Num();
+	}
+}
+
 void AAgentAIController::OnMoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result
 )
 {
@@ -57,7 +90,10 @@ void AAgentAIController::OnMoveCompleted(FAIRequestID RequestID, const FPathFoll
 	if (Result.IsSuccess())
 	{
 		// Next point; % wraps back to 0 at the end so the route loops.
-		CurrentIndex = (CurrentIndex + 1) % Route->PatrolPoints.Num();
+		//CurrentIndex = (CurrentIndex + 1) % Route->PatrolPoints.Num();
+		IncrementIndex();
+
+		LookAroundRandomly();
 		// A random pause looks less robotic.
 		const float Wait = FMath::FRandRange(MinWaitTime, MaxWaitTime);
 		GetWorldTimerManager().SetTimer(PatrolTimer, this, &AAgentAIController::MoveToNextPoint,
@@ -68,6 +104,15 @@ void AAgentAIController::OnMoveCompleted(FAIRequestID RequestID, const FPathFoll
 		// Could not get there: try again in a second.
 		GetWorldTimerManager().SetTimer(PatrolTimer, this, &AAgentAIController::MoveToNextPoint, 1.f, false);
 	}
+}
+
+void AAgentAIController::LookAroundRandomly()
+{
+	
+	FVector LookPosition = FVector(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f), 0) * 256;
+	ShowMessage((GetPawn()->GetActorLocation() + LookPosition).ToCompactString(), FColor::
+		Red);
+	SetFocalPoint(GetPawn()->GetActorLocation() + LookPosition, EAIFocusPriority::Move);
 }
 
 void AAgentAIController::ShowMessage(const FString& Text, const FColor& Color) const

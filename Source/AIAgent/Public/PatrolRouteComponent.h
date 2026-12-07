@@ -18,5 +18,8 @@ public:
 	// Pick Target Point actors from the level, in the order they should be visited.
 	UPROPERTY(EditInstanceOnly, Category = "Patrol")
 	TArray<TObjectPtr<AActor>> PatrolPoints;
+
 	UPROPERTY(EditInstanceOnly, Category = "Patrol")
+	bool PingPong = true;
+
 };

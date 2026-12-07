@@ -10,6 +10,7 @@ UCLASS()
 class AAgentAIController : public AAIController
 {
 	GENERATED_BODY()
+
 protected:
 	// Called when this brain takes control of a body.
 	virtual void OnPossess(APawn* InPawn) override;
@@ -31,12 +32,18 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "AI|Patrol")
 	float AcceptanceRadius = 50.f;
 
+	//UPROPERTY(EditAnywhere, Category = "AI|Patrol")
+	//TObjectPtr<APawn> Player;
+
 private:
 	void MoveToNextPoint();
+	void LookAroundRandomly();
+	void IncrementIndex();
 	void ShowMessage(const FString& Text, const FColor& Color) const;
 
 	UPROPERTY()
 	TObjectPtr<UPatrolRouteComponent> Route;
 	FTimerHandle PatrolTimer;
 	int32 CurrentIndex = 0;
+	bool Reverse = false;
 };
