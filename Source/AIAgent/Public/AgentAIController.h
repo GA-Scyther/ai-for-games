@@ -45,5 +45,5 @@ private:
 	TObjectPtr<UPatrolRouteComponent> Route;
 	FTimerHandle PatrolTimer;
 	int32 CurrentIndex = 0;
-	bool Reverse = false;
+	bool bReverse = false;
 };

@@ -1,0 +1,4 @@
+https://stackoverflow.com/questions/73711191/get-world-space-oriented-boundin-box-8-points-in-unreal-c
+https://gamedev.stackexchange.com/questions/178178/accessing-the-properties-of-an-object-already-in-scene-in-unreal-engine-using-c
+
+https://medium.com/@mscansian/a-with-navigation-meshes-246fd9e72424

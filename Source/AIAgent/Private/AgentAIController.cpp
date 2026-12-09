@@ -50,23 +50,23 @@ void AAgentAIController::MoveToNextPoint()
 
 void AAgentAIController::IncrementIndex()
 {
-	if (Route->PingPong)
+	if (Route->bPingPong)
 	{
-		if (!Reverse && CurrentIndex + 1 >= Route->PatrolPoints.Num())
+		if (!bReverse && CurrentIndex + 1 >= Route->PatrolPoints.Num())
 		{
-			Reverse = true;
+			bReverse = true;
 			CurrentIndex--;
 		}
-		else if (Reverse && CurrentIndex - 1 < 0)
+		else if (bReverse && CurrentIndex - 1 < 0)
 		{
-			Reverse = false;
+			bReverse = false;
 			CurrentIndex++;
 		}
-		else if (!Reverse)
+		else if (!bReverse)
 		{
 			CurrentIndex++;
 		}
-		else if (Reverse)
+		else if (bReverse)
 		{
 			CurrentIndex--;
 		}

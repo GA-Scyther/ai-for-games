@@ -20,6 +20,6 @@ public:
 	TArray<TObjectPtr<AActor>> PatrolPoints;
 
 	UPROPERTY(EditInstanceOnly, Category = "Patrol")
-	bool PingPong = true;
+	bool bPingPong = true;
 
 };
