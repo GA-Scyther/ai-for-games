@@ -8,8 +8,8 @@ void ANavGridVolume::GenerateNavGrid()
 {
 
     // How many tiles are needed for X and Y axis (Using just one size for now)
-    int SizeX = TotalSize / GridSize;
-    int SizeY = SizeX;
+    SizeX = TotalSize / GridSize;
+    SizeY = SizeX;
     FVector StartPosition = GetActorLocation();
 
     // Half Size of total
@@ -61,11 +61,9 @@ void ANavGridVolume::GenerateNavGrid()
 
 void ANavGridVolume::DrawDebug()
 {
-    // Check it is find
-    if (!NavGrid.IsValidIndex(0)) return;
+    // Check it is not empty
+    if (!NavGrid.IsValidIndex(0) || !NavGrid.IsValidIndex((SizeX*SizeY) - 1)) return;
 
-    int SizeX = TotalSize / GridSize;
-    int SizeY = SizeX;
     FVector StartPosition = GetActorLocation();
 
     // Half Size of total
@@ -90,4 +88,39 @@ void ANavGridVolume::DrawDebug()
             }
         }
     }
+}
+
+
+bool ANavGridVolume::GetTile(int X, int Y)
+{
+    return NavGrid[Y * SizeX + X];
+}
+
+int ANavGridVolume::GlobalToIndex(FVector Position)
+{
+    FVector StartPosition = GetActorLocation();
+
+    // Half Size of total
+    StartPosition.X -= TotalSize / 2.f - GridSize / 2.f;
+    StartPosition.Y -= TotalSize / 2.f - GridSize / 2.f;
+
+    StartPosition -= Position;
+
+
+    return StartPosition.Y * SizeX + StartPosition.X;
+}
+
+FVector ANavGridVolume::IndexToGlobal(int index)
+{
+    FVector Position = GetActorLocation();
+
+    // Half Size of total
+    Position.X -= TotalSize / 2.f - GridSize / 2.f;
+    Position.Y -= TotalSize / 2.f - GridSize / 2.f;
+
+    Position.X += (int)(index % SizeX);
+    Position.Y += (int)(index / SizeX);
+
+
+    return Position;
 }
