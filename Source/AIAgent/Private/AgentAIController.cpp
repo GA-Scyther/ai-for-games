@@ -1,121 +1,110 @@
 // AgentAIController.cpp
-// GAP5505 AI for Games - Week 1 Session 1 solution
+// GAP5505 AI for Games - Week 1 Session 2 (version 3)
 #include "AgentAIController.h"
+#include "GridPathfinder.h"
 #include "PatrolRouteComponent.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/Engine.h"
+#include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Navigation/PathFollowingComponent.h"
 #include "TimerManager.h"
 
-void AAgentAIController::OnPossess(APawn* InPawn)
+AAgentAIController::AAgentAIController()
 {
-	Super::OnPossess(InPawn); // always let the engine do its part first
-	// The patrol route lives on the BODY, so each placed enemy can have its own.
+	PrimaryActorTick.bCanEverTick = true;
+}
+void AAgentAIController::OnPossess(APawn * InPawn)
+{
+	Super::OnPossess(InPawn);
 	Route = InPawn->FindComponentByClass<UPatrolRouteComponent>();
 	if (!Route || Route->PatrolPoints.Num() == 0)
 	{
-		ShowMessage(FString::Printf(TEXT("%s has no patrol points"), *InPawn->GetName()), FColor::
-			Red);
+		ShowMessage(FString::Printf(TEXT("%s has no patrol points"), *InPawn->GetName()), FColor::Red);
 		return;
 	}
-	// Walk, don't run.
 	if (ACharacter* MyCharacter = GetCharacter())
 	{
 		MyCharacter->GetCharacterMovement()->MaxWalkSpeed = PatrolSpeed;
 	}
-	// For a pawn placed in the level, OnPossess runs while the level is still loading,
-	// before navigation is ready. Start moving half a second later instead.
+	// Start a moment later: the level (and the grid) must be ready first
 	GetWorldTimerManager().SetTimer(PatrolTimer, this, &AAgentAIController::MoveToNextPoint, 0.5f,
 		false);
 }
-
 void AAgentAIController::MoveToNextPoint()
 {
-	AActor* Target = Route ? Route->PatrolPoints[CurrentIndex].Get() : nullptr;
-	if (!Target)
+	// Find the grid in the level the first time we need it
+	if (!Grid)
+	{
+		TActorIterator<AGridPathfinder> It(GetWorld());
+		Grid = It ? *It : nullptr;
+		if (!Grid)
+		{
+			ShowMessage(TEXT("No GridPathfinder in the level"), FColor::Red);
+			return;
+		}
+	}
+	AActor* Target = Route->PatrolPoints[CurrentIndex].Get();
+	if (!Target || !GetPawn())
 	{
 		return;
 	}
-	DrawDebugSphere(GetWorld(), Target->GetActorLocation(), 40.f, 12, FColor::Yellow, false, 3.f);
-	const EPathFollowingRequestResult::Type Result = MoveToLocation(Target->GetActorLocation(),
-		AcceptanceRadius);
-	if (Result == EPathFollowingRequestResult::Failed)
+	// Ask YOUR A* for a path
+	Path = Grid->FindPath(GetPawn()->GetActorLocation(), Target->GetActorLocation());
+	if (Path.Num() == 0)
 	{
-		ShowMessage(TEXT("Move failed: is the patrol point on the NavMesh (green area)?"), FColor::
-			Red);
-	}
-}
-
-void AAgentAIController::IncrementIndex()
-{
-	if (Route->bPingPong)
-	{
-		if (!bReverse && CurrentIndex + 1 >= Route->PatrolPoints.Num())
-		{
-			bReverse = true;
-			CurrentIndex--;
-		}
-		else if (bReverse && CurrentIndex - 1 < 0)
-		{
-			bReverse = false;
-			CurrentIndex++;
-		}
-		else if (!bReverse)
-		{
-			CurrentIndex++;
-		}
-		else if (bReverse)
-		{
-			CurrentIndex--;
-		}
-	}
-	else
-	{
-		// Default
-		// Next point; % wraps back to 0 at the end so the route loops.
+		ShowMessage(FString::Printf(TEXT("No path to %s: skipping it"), *Target->GetName()), FColor::Orange);
 		CurrentIndex = (CurrentIndex + 1) % Route->PatrolPoints.Num();
+		GetWorldTimerManager().SetTimer(PatrolTimer, this, &AAgentAIController::MoveToNextPoint, 1.f, false);
+		return;
 	}
+	// Path[0] is the cell we are standing in, so head for the next one
+	PathIndex = Path.Num() > 1 ? 1 : 0;
+	bFollowingPath = true;
 }
-
-void AAgentAIController::OnMoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result
-)
+void AAgentAIController::Tick(float DeltaSeconds)
 {
-	Super::OnMoveCompleted(RequestID, Result);
-	if (!Route || Route->PatrolPoints.Num() == 0)
+	Super::Tick(DeltaSeconds);
+	APawn* MyPawn = GetPawn();
+	if (!bFollowingPath || !MyPawn)
 	{
 		return;
 	}
-	if (Result.IsSuccess())
+	// Direction to the current waypoint (ignore height)
+	FVector ToWaypoint = Path[PathIndex] - MyPawn->GetActorLocation();
+	ToWaypoint.Z = 0.f;
+	if (ToWaypoint.Size() < WaypointRadius)
 	{
-		// Next point; % wraps back to 0 at the end so the route loops.
-		//CurrentIndex = (CurrentIndex + 1) % Route->PatrolPoints.Num();
-		IncrementIndex();
-
-		LookAroundRandomly();
-		// A random pause looks less robotic.
-		const float Wait = FMath::FRandRange(MinWaitTime, MaxWaitTime);
-		GetWorldTimerManager().SetTimer(PatrolTimer, this, &AAgentAIController::MoveToNextPoint,
-			Wait, false);
+		++PathIndex; // reached it: next waypoint
+		if (PathIndex >= Path.Num())
+		{
+			bFollowingPath = false;
+			ArrivedAtPatrolPoint();
+			return;
+		}
 	}
 	else
 	{
-		// Could not get there: try again in a second.
-		GetWorldTimerManager().SetTimer(PatrolTimer, this, &AAgentAIController::MoveToNextPoint, 1.f, false);
+		// Walk towards it. The CharacterMovementComponent does the actual moving.
+		MyPawn->AddMovementInput(ToWaypoint.GetSafeNormal());
+	}
+	if (bDrawPath)
+	{
+		for (int32 i = PathIndex; i + 1 < Path.Num(); ++i)
+		{
+			DrawDebugLine(GetWorld(), Path[i] + FVector(0, 0, 20.f), Path[i + 1] + FVector(0, 0, 20.f), FColor::Cyan, false, -1.f, 0, 4.f);
+		}
+		DrawDebugSphere(GetWorld(), Path[PathIndex] + FVector(0, 0, 20.f), 15.f, 8, FColor::Yellow, false, -1.f);
 	}
 }
-
-void AAgentAIController::LookAroundRandomly()
+void AAgentAIController::ArrivedAtPatrolPoint()
 {
-	
-	FVector LookPosition = FVector(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f), 0) * 256;
-	ShowMessage((GetPawn()->GetActorLocation() + LookPosition).ToCompactString(), FColor::
-		Red);
-	SetFocalPoint(GetPawn()->GetActorLocation() + LookPosition, EAIFocusPriority::Move);
+	CurrentIndex = (CurrentIndex + 1) % Route->PatrolPoints.Num();
+	const float Wait = FMath::FRandRange(MinWaitTime, MaxWaitTime);
+	GetWorldTimerManager().SetTimer(PatrolTimer, this, &AAgentAIController::MoveToNextPoint, Wait,
+		false);
 }
-
-void AAgentAIController::ShowMessage(const FString& Text, const FColor& Color) const
+void AAgentAIController::ShowMessage(const FString & Text, const FColor & Color) const
 {
 	if (GEngine)
 	{
