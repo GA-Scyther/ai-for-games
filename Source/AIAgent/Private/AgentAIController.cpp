@@ -9,6 +9,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "TimerManager.h"
+#include "SteeringComponent.h"
 
 AAgentAIController::AAgentAIController()
 {
@@ -18,6 +19,7 @@ void AAgentAIController::OnPossess(APawn * InPawn)
 {
 	Super::OnPossess(InPawn);
 	Route = InPawn->FindComponentByClass<UPatrolRouteComponent>();
+	Steering = InPawn->FindComponentByClass<USteeringComponent>();
 	if (!Route || Route->PatrolPoints.Num() == 0)
 	{
 		ShowMessage(FString::Printf(TEXT("%s has no patrol points"), *InPawn->GetName()), FColor::Red);
@@ -72,9 +74,15 @@ void AAgentAIController::Tick(float DeltaSeconds)
 	}
 	// Direction to the current waypoint (ignore height)
 	FVector ToWaypoint = Path[PathIndex] - MyPawn->GetActorLocation();
+	// Version 4
+	//FVector ToWaypoint = Path[PathIndex];
 	ToWaypoint.Z = 0.f;
 	if (ToWaypoint.Size() < WaypointRadius)
+	// Version 4
+	//if (Steering->HasArrived())
 	{
+		ShowMessage("Arrived", FColor::Yellow);
+		ShowMessage(FString::SanitizeFloat(ToWaypoint.Size()), FColor::Yellow);
 		++PathIndex; // reached it: next waypoint
 		if (PathIndex >= Path.Num())
 		{
@@ -86,7 +94,10 @@ void AAgentAIController::Tick(float DeltaSeconds)
 	else
 	{
 		// Walk towards it. The CharacterMovementComponent does the actual moving.
-		MyPawn->AddMovementInput(ToWaypoint.GetSafeNormal());
+		//MyPawn->AddMovementInput(ToWaypoint.GetSafeNormal());
+		// Version 4
+		//Steering->SeekTo(ToWaypoint);
+		Steering->ArriveAt(Path[PathIndex]);
 	}
 	if (bDrawPath)
 	{

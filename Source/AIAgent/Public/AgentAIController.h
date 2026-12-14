@@ -7,6 +7,7 @@
 #include "AgentAIController.generated.h"
 class UPatrolRouteComponent;
 class AGridPathfinder;
+class USteeringComponent;
 
 UCLASS()
 class AAgentAIController : public AAIController
@@ -34,6 +35,7 @@ private:
 	void ShowMessage(const FString& Text, const FColor& Color) const;
 	UPROPERTY()
 	TObjectPtr<UPatrolRouteComponent> Route;
+	TObjectPtr<USteeringComponent> Steering;
 	UPROPERTY()
 	TObjectPtr<AGridPathfinder> Grid;
 	TArray<FVector> Path; // the A* path we are following
