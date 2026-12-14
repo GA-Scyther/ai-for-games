@@ -1,5 +1,5 @@
 // GridPathfinder.h
-// GAP5505 AI for Games - Week 1 Session 2
+// GAP5505 AI for Games - Week 1 Session 2 (updated in Week 2 Session 4: IsWalkableAt + smoothing preview)
 // A simple spatial representation (a grid) plus A* pathfinding, drawn live in the editor.
 // Place ONE in your level, on the floor, with rotation 0.
 
@@ -55,6 +55,16 @@ public:
     UPROPERTY(EditAnywhere, Category = "Preview")
     bool bShowExplored = true;
 
+    // Week 2 Session 4: also draw the smoothed path (yellow) on top of the raw A* path (green)
+    UPROPERTY(EditAnywhere, Category = "Preview|Smoothing")
+    bool bPreviewSmoothing = true;
+
+    UPROPERTY(EditAnywhere, Category = "Preview|Smoothing", meta = (ClampMin = "0.0"))
+    float PreviewAgentRadius = 40.f;
+
+    UPROPERTY(EditAnywhere, Category = "Preview|Smoothing", meta = (ClampMin = "0", ClampMax = "4"))
+    int32 PreviewChaikinIterations = 0;
+
     // A button in the Details panel: rebuild the grid and redraw the preview path
     UFUNCTION(CallInEditor, Category = "Preview")
     void Recalculate();
@@ -62,6 +72,13 @@ public:
     // Find a path between two world positions. Returns world points; empty = no path.
     UFUNCTION(BlueprintCallable, Category = "Pathfinding")
     TArray<FVector> FindPath(const FVector& WorldStart, const FVector& WorldGoal);
+
+    // Week 2 Session 4: is this world position inside the grid and not blocked?
+    bool IsWalkableAt(const FVector& WorldLocation) const
+    {
+        FIntPoint Cell;
+        return WorldToCell(WorldLocation, Cell) && !IsBlocked(Cell);
+    }
 
     // How many cells the last search explored (closed)
     int32 GetLastExploredCount() const { return LastExplored.Num(); }
@@ -87,6 +104,4 @@ private:
 
     TArray<bool> Blocked;            // one entry per cell
     TArray<FIntPoint> LastExplored;  // cells closed by the last search, in order
-
-    TArray<FVector> SimplifyPath(TArray<FVector> Path);
 };

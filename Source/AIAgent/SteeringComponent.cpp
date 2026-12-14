@@ -203,16 +203,24 @@ void USteeringComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 
     if (bActive)
     {
+        // Mix in local avoidance with a weighted sum. ApplySteering limits the total to MaxForce.
+        LastAvoidance = bUseObstacleAvoidance ? AvoidObstacles() : FVector::ZeroVector;
+        LastSeparation = bUseSeparation ? Separation() : FVector::ZeroVector;
+        Steering += LastAvoidance * AvoidanceWeight + LastSeparation * SeparationWeight;
+
         ApplySteering(Steering, DeltaTime);
     }
     else
     {
         LastDesired = LastSteering = FVector::ZeroVector;
+        LastAvoidance = LastSeparation = FVector::ZeroVector;
+        LastFeelers.Reset();
     }
 
     if (bDrawDebug)
     {
         DrawDebug();
+        DrawAvoidanceDebug();
     }
 }
 

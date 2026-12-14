@@ -1,5 +1,6 @@
 // SteeringComponent.h
 // GAP5505 AI for Games - Week 2 Session 3: Steering Behaviours
+// Week 2 Session 4 adds local avoidance: Separation and AvoidObstacles (see SteeringAvoidance.cpp).
 // Add to your enemy (BP_Enemy). It keeps its own velocity, applies a limited steering force
 // each frame, and drives the CharacterMovementComponent with the result.
 
@@ -19,6 +20,14 @@ enum class ESteeringTest : uint8
     ArriveAtPlayer,
     PursuePlayer,
     Wander
+};
+
+// Week 2 Session 4: one feeler (a short line trace ahead of the agent), kept for debug drawing
+struct FSteeringFeeler
+{
+    FVector Start;
+    FVector End;
+    bool bHit;
 };
 
 UCLASS(ClassGroup = (AI), meta = (BlueprintSpawnableComponent))
@@ -59,6 +68,31 @@ public:
     UPROPERTY(EditAnywhere, Category = "Steering|Pursue")
     float MaxPredictionTime = 1.5f;  // never predict further ahead than this (seconds)
 
+    // ---------- Week 2 Session 4: local avoidance ----------
+    UPROPERTY(EditAnywhere, Category = "Steering|Separation")
+    bool bUseSeparation = true;
+
+    UPROPERTY(EditAnywhere, Category = "Steering|Separation")
+    float SeparationRadius = 250.f;      // other agents closer than this push us away
+
+    UPROPERTY(EditAnywhere, Category = "Steering|Separation")
+    float SeparationWeight = 1.5f;       // how much separation counts in the mix
+
+    UPROPERTY(EditAnywhere, Category = "Steering|Separation")
+    bool bSeparateFromPlayer = false;    // usually off: a guard chasing you should not keep its distance
+
+    UPROPERTY(EditAnywhere, Category = "Steering|Obstacles")
+    bool bUseObstacleAvoidance = true;
+
+    UPROPERTY(EditAnywhere, Category = "Steering|Obstacles")
+    float FeelerLength = 300.f;          // centre feeler length at full speed (shorter when slow)
+
+    UPROPERTY(EditAnywhere, Category = "Steering|Obstacles")
+    float FeelerAngle = 30.f;            // degrees: the two side feelers point this far left and right
+
+    UPROPERTY(EditAnywhere, Category = "Steering|Obstacles")
+    float AvoidanceWeight = 2.f;         // how much obstacle avoidance counts in the mix
+
     UPROPERTY(EditAnywhere, Category = "Steering|Test")
     ESteeringTest TestBehaviour = ESteeringTest::None;
 
@@ -79,6 +113,10 @@ public:
     FVector Wander(float DeltaTime);
     FVector Pursue(const AActor* Quarry);
 
+    // ---------- Week 2 Session 4: local avoidance, each returns a force ----------
+    FVector Separation();       // push away from nearby agents
+    FVector AvoidObstacles();   // feelers: push away from walls and props just ahead
+
 protected:
     virtual void BeginPlay() override;
 
@@ -87,6 +125,7 @@ private:
 
     void ApplySteering(const FVector& Steering, float DeltaTime);
     void DrawDebug() const;
+    void DrawAvoidanceDebug() const;
     FVector GetPosition() const;
 
     EMode Mode = EMode::None;
@@ -97,4 +136,9 @@ private:
     FVector LastSteering = FVector::ZeroVector;
     FVector DebugTarget = FVector::ZeroVector;
     float WanderAngle = 0.f;                     // degrees, around the wander circle
+
+    // Week 2 Session 4: remembered for debug drawing
+    FVector LastSeparation = FVector::ZeroVector;
+    FVector LastAvoidance = FVector::ZeroVector;
+    TArray<FSteeringFeeler> LastFeelers;
 };

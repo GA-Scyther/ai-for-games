@@ -2,6 +2,7 @@
 // GAP5505 AI for Games - Week 1 Session 2 (STARTER: complete FindPath)
 
 #include "GridPathfinder.h"
+#include "PathSmoother.h"
 
 #include "Algo/Reverse.h"
 #include "DrawDebugHelpers.h"
@@ -321,6 +322,20 @@ void AGridPathfinder::DrawPreview()
     for (int32 i = 0; i + 1 < Path.Num(); ++i)
     {
         DrawDebugLine(World, Path[i] + FVector(0, 0, 15.f), Path[i + 1] + FVector(0, 0, 15.f), FColor::Green, true, -1.f, 0, 8.f);
+    }
+    if (bPreviewSmoothing && Path.Num() > 0)
+    {
+        TArray<FVector> Smooth = FPathSmoother::SmoothPath(*this, Path, PreviewAgentRadius);
+        Smooth = FPathSmoother::ChaikinSmooth(*this, Smooth, PreviewChaikinIterations, PreviewAgentRadius);
+        for (int32 i = 0; i + 1 < Smooth.Num(); ++i)
+        {
+            DrawDebugLine(World, Smooth[i] + FVector(0, 0, 25.f), Smooth[i + 1] + FVector(0, 0, 25.f), FColor::Yellow, true, -1.f, 0, 6.f);
+        }
+        for (const FVector& Point : Smooth)
+        {
+            DrawDebugSphere(World, Point + FVector(0, 0, 25.f), 12.f, 8, FColor::Yellow, true);
+        }
+        UE_LOG(LogTemp, Display, TEXT("[GridPathfinder] Smoothing: %d points -> %d points"), Path.Num(), Smooth.Num());
     }
     DrawDebugSphere(World, WorldStart + FVector(0, 0, 30.f), 30.f, 12, FColor::Green, true);
     DrawDebugSphere(World, WorldGoal + FVector(0, 0, 30.f), 30.f, 12, FColor::Red, true);
