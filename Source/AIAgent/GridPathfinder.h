@@ -87,4 +87,6 @@ private:
 
     TArray<bool> Blocked;            // one entry per cell
     TArray<FIntPoint> LastExplored;  // cells closed by the last search, in order
+
+    TArray<FVector> SimplifyPath(TArray<FVector> Path);
 };

@@ -30,8 +30,7 @@ void AAgentAIController::OnPossess(APawn * InPawn)
 		MyCharacter->GetCharacterMovement()->MaxWalkSpeed = PatrolSpeed;
 	}
 	// Start a moment later: the level (and the grid) must be ready first
-	GetWorldTimerManager().SetTimer(PatrolTimer, this, &AAgentAIController::MoveToNextPoint, 0.5f,
-		false);
+	GetWorldTimerManager().SetTimer(PatrolTimer, this, &AAgentAIController::MoveToNextPoint, 0.5f, false);
 }
 void AAgentAIController::MoveToNextPoint()
 {

@@ -210,6 +210,7 @@ TArray<FVector> AGridPathfinder::FindPath(const FVector& WorldStart, const FVect
             // Target Index
             FIntPoint Neighbour = ToCell(Current.Index) + Directions[i];
             if (IsBlocked(Neighbour) || Closed[ToIndex(Neighbour)]) continue;
+            //if (IsBlocked(Neighbour)) continue;
 
             bool bIsDiagonal = i > 3;
 
@@ -229,7 +230,7 @@ TArray<FVector> AGridPathfinder::FindPath(const FVector& WorldStart, const FVect
                 GCost[ToIndex(Neighbour)] = TentativeG;
                 Parent[ToIndex(Neighbour)] = Current.Index;
 
-                Open.HeapPush({ ToIndex(Neighbour), Heuristic(Neighbour, Goal)}, FLowestF());
+                Open.HeapPush({ ToIndex(Neighbour), TentativeG + Heuristic(Neighbour, Goal)}, FLowestF());
             }
             
         }
@@ -254,7 +255,7 @@ TArray<FVector> AGridPathfinder::FindPath(const FVector& WorldStart, const FVect
     }
 
     Algo::Reverse(Path);
-
+        
     return Path;
 }
 
